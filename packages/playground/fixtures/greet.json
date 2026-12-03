@@ -1,0 +1,5 @@
+{
+  "tool": "greet",
+  "args": { "name": "Ada" },
+  "expect": { "data": { "greeting": "Hello, Ada." } }
+}

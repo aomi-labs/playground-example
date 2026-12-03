@@ -1,0 +1,7 @@
+{
+  "tool": "menu_search",
+  "args": { "query": "COFFEE" },
+  "expect": { "data": { "items": [
+    { "id": "C-01", "name": "Nebula Latte", "price_cents": 450, "tags": ["coffee", "hot"] }
+  ] } }
+}

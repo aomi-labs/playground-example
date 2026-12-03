@@ -1,0 +1,9 @@
+{
+  "tool": "menu_search",
+  "args": { "query": "" },
+  "expect": { "data": { "items": [
+    { "id": "C-01", "name": "Nebula Latte", "price_cents": 450, "tags": ["coffee", "hot"] },
+    { "id": "C-02", "name": "Comet Croissant", "price_cents": 320, "tags": ["pastry", "baked"] },
+    { "id": "C-03", "name": "Moon Mochi", "price_cents": 280, "tags": ["sweet", "chewy"] }
+  ] } }
+}

@@ -1,0 +1,11 @@
+{
+  "tool": "order_total",
+  "args": { "items": [{ "id": "C-01", "qty": 2 }, { "id": "C-03", "qty": 1 }] },
+  "expect": { "data": {
+    "lines": [
+      { "id": "C-01", "name": "Nebula Latte", "qty": 2, "subtotal_cents": 900 },
+      { "id": "C-03", "name": "Moon Mochi", "qty": 1, "subtotal_cents": 280 }
+    ],
+    "total_cents": 1180
+  } }
+}

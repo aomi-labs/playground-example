@@ -1,13 +1,11 @@
-//! The Space Café skill: `menu_search` and `order_total` over a fixed menu.
+//! The Space Café: `menu_search` and `order_total` over a fixed menu.
 
 use std::collections::HashMap;
 
-use aomi_sdk::{DynAomiTool, DynToolCallCtx};
+use aomi_sdk::{Ctx, Outcome, Result, Tool, err};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-
-use crate::Playground;
+use serde::Deserialize;
+use serde_json::json;
 
 #[derive(Deserialize)]
 struct Item {
@@ -21,7 +19,7 @@ fn menu() -> Vec<Item> {
     serde_json::from_str(include_str!("menu.json")).expect("menu.json is valid")
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 pub struct MenuSearchArgs {
     /// Text to match against item names and tags, e.g. "coffee" or "mochi".
     query: String,
@@ -31,25 +29,25 @@ pub struct MenuSearchArgs {
 
 pub struct MenuSearch;
 
-impl DynAomiTool for MenuSearch {
-    type App = Playground;
+impl Tool for MenuSearch {
+    const NAME: &'static str = "menu_search";
+    const DESCRIPTION: &'static str = "Search the Space Café menu by name or tag. Returns items with id, name, price_cents and tags.";
     type Args = MenuSearchArgs;
 
-    const NAME: &'static str = "menu_search";
-    const DESCRIPTION: &'static str =
-        "Search the Space Café menu by name or tag. Returns items with id, name, price_cents and tags.";
-
-    fn run(_app: &Self::App, args: Self::Args, _ctx: DynToolCallCtx) -> Result<Value, String> {
+    async fn run(args: MenuSearchArgs, _ctx: &Ctx) -> Result<Outcome> {
         let limit = args.limit.unwrap_or(3);
         if !(1..=10).contains(&limit) {
-            return Err("limit must be 1–10".into());
+            return Err(err("invalid_limit", "limit must be 1–10"));
         }
         let query = args.query.trim().to_lowercase();
         let mut items = menu()
             .into_iter()
             .filter(|item| {
                 item.name.to_lowercase().contains(&query)
-                    || item.tags.iter().any(|tag| tag.to_lowercase().contains(&query))
+                    || item
+                        .tags
+                        .iter()
+                        .any(|tag| tag.to_lowercase().contains(&query))
             })
             .collect::<Vec<_>>();
         items.sort_by(|a, b| a.id.cmp(&b.id));
@@ -65,11 +63,11 @@ impl DynAomiTool for MenuSearch {
                 })
             })
             .collect::<Vec<_>>();
-        Ok(json!({ "items": items }))
+        Ok(Outcome::data(json!({ "items": items })))
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 pub struct OrderLine {
     /// Menu item id exactly as returned by menu_search, e.g. "C-01".
     id: String,
@@ -77,7 +75,7 @@ pub struct OrderLine {
     qty: u32,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 pub struct OrderTotalArgs {
     /// Items to order.
     items: Vec<OrderLine>,
@@ -85,15 +83,12 @@ pub struct OrderTotalArgs {
 
 pub struct OrderTotal;
 
-impl DynAomiTool for OrderTotal {
-    type App = Playground;
+impl Tool for OrderTotal {
+    const NAME: &'static str = "order_total";
+    const DESCRIPTION: &'static str = "Price an order of Space Café items. Returns per-line subtotals and the total, all in cents.";
     type Args = OrderTotalArgs;
 
-    const NAME: &'static str = "order_total";
-    const DESCRIPTION: &'static str =
-        "Price an order of Space Café items. Returns per-line subtotals and the total, all in cents.";
-
-    fn run(_app: &Self::App, args: Self::Args, _ctx: DynToolCallCtx) -> Result<Value, String> {
+    async fn run(args: OrderTotalArgs, _ctx: &Ctx) -> Result<Outcome> {
         let menu = menu();
         let mut total_cents = 0;
         let mut lines = Vec::with_capacity(args.items.len());
@@ -102,13 +97,13 @@ impl DynAomiTool for OrderTotal {
             let item = menu
                 .iter()
                 .find(|item| item.id == line.id)
-                .ok_or_else(|| format!("unknown_id: {}", line.id))?;
+                .ok_or_else(|| err("unknown_id", format!("{} is not on the menu", line.id)))?;
             // Lines with the same id count together, so an order can't dodge the
             // limit by splitting one item across several lines.
             let ordered = qty_by_id.entry(item.id.as_str()).or_insert(0);
             *ordered += line.qty;
             if line.qty == 0 || *ordered > 20 {
-                return Err("qty must be 1–20".into());
+                return Err(err("invalid_qty", "qty must be 1–20 per item"));
             }
             let subtotal_cents = item.price_cents * line.qty;
             total_cents += subtotal_cents;
@@ -119,6 +114,8 @@ impl DynAomiTool for OrderTotal {
                 "subtotal_cents": subtotal_cents,
             }));
         }
-        Ok(json!({ "lines": lines, "total_cents": total_cents }))
+        Ok(Outcome::data(
+            json!({ "lines": lines, "total_cents": total_cents }),
+        ))
     }
 }

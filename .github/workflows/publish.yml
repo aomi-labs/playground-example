@@ -1,0 +1,33 @@
+# Optional: publish from GitHub Actions instead of your machine.
+#
+# Before the first run, add a repository secret named AOMI_BUILDER_KEY holding a
+# builder key from aomi.build -> Keys (Publish and promote). The key is in the
+# environment while your packages compile, so keep it scoped to this publisher
+# and review your dependencies.
+#
+# It runs only when you start it from the Actions tab. To publish on every push
+# to main instead, add `push: { branches: [main] }` under `on`.
+name: Publish
+on:
+  workflow_dispatch:
+    inputs:
+      build-url:
+        description: The Aomi Build to publish to (https://staging.aomi.build for staging)
+        type: choice
+        options: [https://aomi.build, https://staging.aomi.build]
+        default: https://aomi.build
+      promote:
+        description: Make each new release live
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    uses: aomi-labs/aomi/.github/workflows/publish-packages.yml@main
+    with:
+      build-url: ${{ inputs.build-url }}
+      promote: ${{ inputs.promote }}
+      cli-version: 2.0.1
+    secrets:
+      AOMI_BUILDER_KEY: ${{ secrets.AOMI_BUILDER_KEY }}
