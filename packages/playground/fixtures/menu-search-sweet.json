@@ -1,0 +1,9 @@
+{
+  "tool": "menu_search",
+  "args": { "query": "sweet", "limit": 10 },
+  "expect": { "data": { "items": [
+    { "id": "C-03", "name": "Moon Mochi", "price_cents": 280, "tags": ["sweet", "chewy"] },
+    { "id": "C-05", "name": "Asteroid Cookie", "price_cents": 150, "tags": ["sweet", "baked"] },
+    { "id": "C-06", "name": "Black Hole Brownie", "price_cents": 360, "tags": ["sweet", "chocolate"] }
+  ] } }
+}

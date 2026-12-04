@@ -1,0 +1,5 @@
+{
+  "tool": "menu_search",
+  "args": { "query": "pizza" },
+  "expect": { "data": { "items": [] } }
+}

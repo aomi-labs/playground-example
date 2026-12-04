@@ -1,294 +1,193 @@
-# Aomi app template
+# Aomi playground example
 
-You came to Aomi to build an app. This repo is a working app you can deploy in a
-few minutes, then turn into your own. Start with the journey below. The code
-and the architecture come after it.
+A working Aomi package you can fork, change and publish in a few minutes. It
+has four small tools and no API keys, so you can learn the whole path before
+you write anything real.
 
-## Your journey
+A **package** is a set of tools plus skills (markdown instructions) that
+Aomi's agent can use. You write it in Rust, compile it to a WebAssembly
+component, test it on your machine, and upload it to Aomi Build with the CLI.
+Aomi never sees or compiles your source.
 
-| Step | What you do | Where |
-| --- | --- | --- |
-| 1 | Get your own copy. Never connect this template repo itself as a Project. | [Get your copy](#1-get-your-own-copy) |
-| 2 | Rename the app and change the tools. | [The app](#the-app-src) |
-| 3 | Run the tests. | [Test locally](#3-test-locally) |
-| 4 | Deploy from Build or the CLI. | [Deploy](#4-deploy) |
-| 5 | Look up the application id. | [Application id](#5-get-the-application-id) |
-| 6 | Chat with your app from the widget page or one `ask` call. | [Try it](#6-try-it) |
-| 7 | Run `tour`, which checks every tool on the deployed app. | [Check the deploy](#7-check-the-whole-deploy) |
-| 8 | Copy one caller file into your product. | [Put it in your product](#8-put-it-in-your-product) |
-| 9 | Allow production servers to load your release. | [Go to production](#9-go-to-production) |
+## What's here
 
-After step 7, you loop: change a tool, bump `BUILD`, deploy, run `tour` again.
+| Path | What it is |
+| --- | --- |
+| `aomi.toml` | The project: your publisher and the list of packages. |
+| `packages/playground/aomi.toml` | The package: name, skills, allowed network hosts, secrets, tool flags. |
+| `packages/playground/src/lib.rs` | Lists the tools with `aomi_sdk::package!` and runs the fixtures under `cargo test`. |
+| `packages/playground/src/tools.rs` | `greet` and `about`. |
+| `packages/playground/src/cafe.rs`, `src/menu.json` | `menu_search` and `order_total` over a fixed menu. |
+| `packages/playground/skills/*.md` | What the model reads: `playground.md` (greetings, builds) and `cafe.md` (the menu). |
+| `packages/playground/fixtures/*.json` | One tool call each, with its exact expected result. |
+| `.github/workflows/check.yml` | CI: build for `wasm32-wasip2`, `cargo test`, `aomi build doctor`, `aomi build test`. |
+| `.github/workflows/publish.yml` | Optional: publish from GitHub Actions instead of your machine. |
 
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 28, "rankSpacing": 22}}}%%
-flowchart TB
-  subgraph build["Build it · src/"]
-    direction LR
-    copy["1 · Copy the template<br/><i>Build or GitHub template</i>"] --> edit["2 · Edit tools and skill<br/><i>src/*.rs · aomi.toml</i>"] --> test["3 · cargo test<br/><i>tests/tools.rs</i>"]
-  end
-  subgraph ship["Ship it · Build or CLI"]
-    direction LR
-    deploy["4 · Deploy<br/><i>aomi-build deploy · Build</i>"] --> appid["5 · Get the app id<br/><i>public catalog, by release tag</i>"]
-  end
-  subgraph use["Use it · web/ and client/"]
-    direction LR
-    try["6 · Try it<br/><i>web/ page · client ask</i>"] --> tour["7 · Run tour<br/><i>client/src/tour.ts</i>"] --> product["8 · Add to your product<br/><i>main.tsx or turn.ts</i>"] --> prod["9 · Go to production<br/><i>aomi.toml server_tags</i>"]
-  end
-  subgraph legend["Color key"]
-    direction LR
-    dApp((" ")) ~~~ kApp["Your app code<br/><i>src/, tests/, aomi.toml</i>"] ~~~ dAomi((" ")) ~~~ kAomi["Aomi Build and CLI<br/><i>runs on Aomi</i>"] ~~~ dCall((" ")) ~~~ kCall["Your callers<br/><i>web/, client/</i>"]
-  end
-  build --> ship --> use
-  use ~~~ legend
+The model sees each tool as `<package>_<tool>`, for example `playground_greet`.
 
-  classDef app fill:#FAEEDA,stroke:#854F0B,color:#412402
-  classDef callers fill:#FBEAF0,stroke:#993556,color:#4B1528
-  classDef dotApp fill:#BA7517,stroke:#854F0B
-  classDef dotAomi fill:#1D9E75,stroke:#0F6E56
-  classDef dotCall fill:#D4537E,stroke:#993556
-  classDef key fill:none,stroke:none,color:#444441
-  classDef aomi fill:#E1F5EE,stroke:#0F6E56,color:#04342C
-  class copy,edit,test app
-  class try,tour,product callers
-  class deploy,appid,prod aomi
-  style build fill:#ffffff,stroke:#B4B2A9
-  style ship fill:#ffffff,stroke:#B4B2A9
-  style use fill:#ffffff,stroke:#B4B2A9
-  style legend fill:#ffffff,stroke:#D3D1C7,stroke-dasharray:4 4
-  class kApp,kAomi,kCall key
-  class dApp dotApp
-  class dAomi dotAomi
-  class dCall dotCall
-```
-
-## The steps
-
-### 1. Get your own copy
-
-Pick one:
-
-- **Build.** Open [build.aomi.dev](https://build.aomi.dev) and choose "Start
-  from the template". Build creates your repo and the Project for you.
-- **GitHub.** Click "Use this template" on this repo and clone your copy. You
-  create the Project in step 4.
-
-### 2. Make it yours
-
-Rename the app in two places. They must match:
-
-- `name` in `dyn_aomi_app!` in `src/lib.rs`
-- `name` in `aomi.toml`
-
-Then change the tools. [The app](#the-app-src) section explains each file.
-
-### 3. Test locally
-
-```sh
-cargo test --locked
-pnpm install
-pnpm -r typecheck
-```
-
-CI runs the same checks in `.github/workflows/check.yml`. A local run with
-`aomi-run` shows the model every tool at once. Skill gating only happens on
-Aomi's servers, so test skills after you deploy.
-
-### 4. Deploy
-
-**From Build:** press Deploy on your Project.
-
-**From the CLI:** install it once. Version 6.0.2 or later is required.
-
-```sh
-cargo install aomi-sdk --version 6.0.2 --features cli --locked
-```
-
-Run these from your clone. Skip `project create` if Build already made the
-Project.
-
-```sh
-aomi-build login --backend https://api.aomi.dev
-aomi-build project create
-aomi-build deploy
-```
-
-- `login` opens GitHub in your browser to sign you in. It saves the backend
-  URL, so later commands reuse it.
-- `project create` prints a GitHub authorization page for your repo. Approve it
-  within 10 minutes as a GitHub user with admin on the repo. The Project is
-  created when you approve. Flags: `--repo owner/name`, `--platform <name>`
-  (default `community`), `--build-url <url>`, `--no-browser`.
-- `deploy` checks that your tree is clean and pushed and that the SDK pin
-  matches. Then it builds, activates and checks the app, and prints the
-  release tag.
-
-For staging, use [build-staging.aomi.dev](https://build-staging.aomi.dev) and
-`--backend https://api-staging.aomi.dev`.
-
-### 5. Get the application id
-
-The callers reach your app by its application id. The CLI does not print it
-yet. Look it up in the public catalog with the release tag from step 4:
-
-```sh
-curl -s "https://chat-staging.aomi.dev/api/public/catalog/apps?platform=community" \
-  | jq '.[] | select(.app_release_tag == "<your release tag>")'
-```
-
-Use `https://chat.aomi.dev` for production. A redeploy keeps the same
-application id, and the catalog row moves to the new release tag. The lookup
-only works while `public = true` in `aomi.toml`.
-
-### 6. Try it
-
-Both callers use the production chat host by default and print the host when
-they start. For staging, set the base URL line in the `.env` file to
-`https://chat-staging.aomi.dev`.
-
-Widget page:
-
-```sh
-cp web/.env.example web/.env      # set VITE_AOMI_APPLICATION_ID
-pnpm install
-pnpm --filter web dev             # open http://localhost:5173
-```
-
-A guest chat lives only in the open page. Reloading the page starts a new,
-empty chat, and the earlier guest thread is not restored.
-
-One prompt from Node:
-
-```sh
-cp client/.env.example client/.env      # set AOMI_APPLICATION_ID
-pnpm --filter client ask "Greet Ada, excitedly"
-```
-
-### 7. Check the whole deploy
-
-```sh
-pnpm --filter client tour
-```
-
-`tour` runs three sessions. Each checks something you can only see on a
-deployed app:
-
-| Session | Prompts | What it shows |
-| --- | --- | --- |
-| 1 | "Which build are you?", "Greet Ada, excitedly", the price of two Nebula Lattes and a Moon Mochi | `about` returns your `BUILD`. `greet` runs with `excited: true`. The model activates the café skill, then calls `menu_search` and `order_total` (1180 cents, $11.80). |
-| 2 | "Greet Bob" | A new session starts with the skill off. Only `greet` runs. |
-| 3 | "Order 50 Comet Croissants", "add item C-99" | Tool errors come back as plain messages, and the next turn still works. |
-
-When you change the tools, change the prompts in `client/src/tour.ts` to match.
-
-### 8. Put it in your product
-
-Copy the caller that fits your product:
-
-- A website: `web/src/main.tsx`. It renders `<AomiWidget>` in direct mode for
-  your application id.
-- A backend or script: `client/src/turn.ts`. It sends a prompt in direct mode
-  and reads the tools that ran and the reply.
-
-Keep direct mode. It sends every message to your app. Without it, the Auto
-agent answers.
-
-### 9. Go to production
-
-`aomi.toml` leaves `server_tags` unset, which means only staging servers load
-your release. Set `server_tags = ["prod"]` once your app works on staging, then
-deploy against `https://api.aomi.dev`.
-
-## Architecture
-
-Your repo holds two kinds of code. The app runs on Aomi. The callers run
-wherever you put them and reach the app over the network.
+## The publish path
 
 ```mermaid
 flowchart LR
-  subgraph repo[Your repo]
-    app[src/ app]
-    web[web/ widget page]
-    client[client/ Node scripts]
+  subgraph you["Your repo and your machine"]
+    A["Edit a tool<br/>src/ · skills/ · fixtures/"] --> B["aomi build test<br/>wasm build + fixtures in the sandbox"]
+    B --> C["aomi build publish --promote"]
   end
-  subgraph aomi[Aomi]
-    build["Build + CLI<br/>deploy"]
-    ci["Release build<br/>community-apps CI"]
-    chat[Chat host]
-    runtime["Backend runtime<br/>loads your release"]
+  subgraph aomi["Aomi Build (aomi.build)"]
+    C -->|"builder key"| D["Release N<br/>live, unlisted"]
+    D -->|"activation codes"| E["Your testers"]
+    D -->|"Aomi reviews it"| F["Listed in the Library"]
   end
-  app --> build --> ci --> runtime
-  web -- direct mode, app id --> chat
-  client -- direct mode, app id --> chat
-  chat --> runtime
-
-  classDef app fill:#FAEEDA,stroke:#854F0B,color:#412402
-  classDef callers fill:#FBEAF0,stroke:#993556,color:#4B1528
-  classDef aomi fill:#E1F5EE,stroke:#0F6E56,color:#04342C
-  class app app
-  class web,client callers
-  class build,ci,chat,runtime aomi
 ```
 
-- **Deploy path.** `aomi-build deploy` or the Build button sends your commit to
-  Aomi. Aomi builds the Rust code into a release, activates it and checks that
-  the runtime loads it.
-- **Chat path.** A caller signs in as a guest and sends a chat turn in direct
-  mode to your application id. The backend checks your Builder credit, runs the
-  model with your preamble and tools, and streams back tool events and the
-  reply.
-- **Hosting.** Each active app costs Builder credit every month. If your
-  balance goes below zero, chats to your apps return `402 builder_debt`.
+## Steps
 
-## The code
+### 1. Get your own copy
 
-| Path | Half | What it is |
-| --- | --- | --- |
-| `src/lib.rs` | App | Entry point. Declares the name, the preamble, the tools and the skill. |
-| `src/tools.rs` | App | `greet` and `about`. The model always sees these. |
-| `src/cafe.rs`, `src/menu.json` | App | `menu_search` and `order_total`, plus their menu data. |
-| `src/skill/cafe.md` | App | Instructions the model gets when it activates the café skill. |
-| `tests/tools.rs` | App | Tests every tool, the manifest, and which skill owns each tool. |
-| `aomi.toml` | Config | App name, display name, catalog visibility, server tags. |
-| `.aomi/config.json` | Config | Tells Build which `aomi.toml` files to deploy. |
-| `web/src/main.tsx` | Caller | A React page with `<AomiWidget>` in direct mode. |
-| `client/src/turn.ts` | Caller | Creates the client, sends a prompt in direct mode, prints tools and reply. |
-| `client/src/run.ts` | Caller | `ask`: one prompt, then exit. |
-| `client/src/tour.ts` | Caller | `tour`: the scripted three-session check. |
+Click **Use this template** (or fork) on GitHub, then clone your copy.
 
-### The app (`src/`)
+You need:
 
-`dyn_aomi_app!` in `src/lib.rs` is the whole contract with Aomi. It names the
-app, gives the model its preamble, and lists the tools and skills.
+- Rust. `rust-toolchain.toml` pins the version and the `wasm32-wasip2` target,
+  so rustup installs both the first time you build.
+- Node 24 and the Aomi CLI, pinned to 2.0.1:
 
-- **Always-on tools** go in `tools = [...]`. Here that is `greet` and `about`.
-- **Skill tools** go inside a skill. The `playground-example/cafe` skill owns
-  `menu_search` and `order_total`. The model sees them only after it activates
-  the skill. Use skills to keep the model's tool list short until it needs a
-  group of tools.
-- **Each tool** is a type that implements `DynAomiTool`, with a description, an
-  argument struct and a `run` function. Copy `Greet` in `src/tools.rs` to start
-  a new one.
-- **`BUILD`** in `src/lib.rs` is what `about` reports. Bump it on every change
-  so you can tell which build answered.
+  ```sh
+  npm install -g @aomi-labs/cli@2.0.1
+  ```
 
-Keep the `aomi-sdk = "=7.0.0"` pin in `Cargo.toml`. It must match the backend
-runtime exactly. The deploy preflight rejects any other version. The Rust build
-never touches the JS workspace.
+  Write the version. Plain `@aomi-labs/cli` still installs 0.2.0, which has
+  no `aomi build`.
 
-### The callers (`web/`, `client/`)
+### 2. Sign in to Aomi Build
 
-Both are small examples on top of the published packages, `@aomi-labs/widget`
-and `@aomi-labs/client`. You don't need them to run your app. They show the code
-your product needs to reach it.
+Open [aomi.build](https://aomi.build) and sign in with GitHub. Your
+**publisher** is created for you: your GitHub login, lowercased. You don't
+choose it.
 
-## When something fails
+Put that login in the root `aomi.toml`, replacing the placeholder:
 
-| You see | What it means | What to do |
-| --- | --- | --- |
-| Preflight rejects the SDK version | `Cargo.toml` doesn't pin `aomi-sdk = "=7.0.0"` | Restore the exact pin |
-| `402 builder_debt` | Your Builder credit balance is below zero. Every chat to your apps stops, guests included. | Add credit in Build |
-| `429` on guest sign-in | The chat host limits guest sign-ins per IP | Wait for the `retry-after` time, then rerun |
-| `403 forbidden` from the client | The application id is wrong or not yours | Look the id up again in the catalog |
-| Replies come from the Auto agent | The caller isn't in direct mode | Keep the `direct` target in `turn.ts` and `main.tsx` |
-| The café tools never run | The skill wasn't activated, or you are testing locally | Test on a deployed app and ask about the menu |
+```toml
+[project]
+publisher = "your-github-login"
+```
+
+### 3. Make a builder key
+
+On aomi.build, open **Keys**, give the key a name, leave **Allows** on
+**Publish and promote**, and create it. It is shown once. Export it in the shell
+you publish from:
+
+```sh
+export AOMI_BUILDER_KEY=...
+aomi build whoami     # shows your publisher and what the key may do
+```
+
+### 4. Edit a tool
+
+Change something small first. For example, in
+`packages/playground/src/tools.rs` make `greet` say "Hi" instead of "Hello",
+then update `fixtures/greet.json` and `fixtures/greet-excited.json` to match.
+Bump `BUILD` in `src/lib.rs` so `about` shows which build answered.
+
+To add a tool: copy `Greet`, give it a new `NAME`, add it to
+`aomi_sdk::package!(...)` in `src/lib.rs`, add a `[tools]` line in the
+package's `aomi.toml`, mention it in a skill, and add at least one fixture.
+
+To rename the package, change `name` in `packages/playground/aomi.toml` and
+`Cargo.toml`, the folder name, the `path` in the root `aomi.toml`, and the tool
+names in `skills/*.md`.
+
+### 5. Test
+
+```sh
+cargo test              # runs every fixtures/*.json natively
+aomi build doctor       # runs publish's checks without building
+aomi build test         # builds for wasm32-wasip2 and runs the fixtures in the real sandbox
+```
+
+A fixture is one tool call and its exact result:
+
+```json
+{
+  "tool": "greet",
+  "args": { "name": "Ada", "excited": true },
+  "expect": { "data": { "greeting": "Hello, Ada!" } }
+}
+```
+
+An error case names the error code instead: `"expect": { "error": "empty_name" }`.
+A tool that calls an API lists its recorded replies under `exchanges`; see the
+[SDK examples](https://github.com/aomi-labs/aomi-sdk/tree/main/sdk/examples).
+
+CI runs the same commands in `.github/workflows/check.yml`.
+
+### 6. Publish
+
+```sh
+aomi build publish --promote
+```
+
+This builds the package, uploads it, and makes the new release live. It prints
+`package <you>/playground  release N  sha256:...  live N`. Publishing the same
+content again makes no new release. To roll back, promote an older number:
+`aomi build promote package playground <N>`.
+
+To publish from GitHub Actions instead, add the `AOMI_BUILDER_KEY` repository
+secret and run the **Publish** workflow from the Actions tab.
+
+For staging, set `AOMI_BUILD_URL=https://staging.aomi.build` (CLI) or pick the
+staging `build-url` (workflow). Staging has its own accounts and keys.
+
+### 7. Try it with activation codes
+
+A new package is live but **unlisted**: nobody can find it by name, you
+included. Reach it with an activation code:
+
+```sh
+aomi build codes create playground     # prints a code, shown once
+```
+
+Each tester (you too) then runs:
+
+```sh
+aomi login                               # sign in to Aomi
+aomi library activate                    # paste the code when asked
+aomi library on <you>/playground         # turn it on
+aomi -p "Greet Ada, excitedly"
+aomi -p "What do two Nebula Lattes and a Moon Mochi cost?"
+```
+
+Run `aomi library on` even after activating: a package that Aomi has not
+reviewed yet stays off until you turn it on. `aomi build codes revoke` ends a
+code for everyone who used it.
+
+### 8. Get listed
+
+To list the package in the Library, Aomi reviews the release's capability
+envelope: its network hosts, secret slots, transaction kinds and signature
+domains. After that, a release with the same or a narrower envelope stays
+verified. One that widens it, for example by adding a host, waits for review
+again.
+
+## The SDK pin
+
+`aomi-sdk` 8 is not on crates.io yet (crates.io stops at 7.0.0), so
+`packages/playground/Cargo.toml` pins the git revision that Aomi's runtime
+uses:
+
+```toml
+aomi-sdk = { git = "https://github.com/aomi-labs/aomi-sdk", rev = "6bbd16f855dca1c257696fed220833951246138d" }
+```
+
+Keep it. `aomi build tool add` writes `aomi-sdk = "8"`, which does not resolve
+yet, so replace that line with the pin when you use it.
+
+## Next steps
+
+- Call an API: add the host to `[network] hosts`, use `aomi_sdk::http`, and
+  record the reply in a fixture. A key goes in a `[[secrets]]` slot, set with
+  `aomi build secret set playground <SLOT>`. The package never sees its value.
+- Stage a transaction: see the EVM and Solana examples in
+  [aomi-sdk](https://github.com/aomi-labs/aomi-sdk/tree/main/examples).
+- SDK reference: [aomi-sdk/sdk/README.md](https://github.com/aomi-labs/aomi-sdk/blob/main/sdk/README.md).

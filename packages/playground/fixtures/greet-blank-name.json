@@ -1,0 +1,5 @@
+{
+  "tool": "greet",
+  "args": { "name": "  " },
+  "expect": { "error": "empty_name" }
+}

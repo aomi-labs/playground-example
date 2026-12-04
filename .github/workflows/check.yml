@@ -7,24 +7,24 @@ on:
 permissions:
   contents: read
 jobs:
-  rust:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
-        with:
-          toolchain: 1.93.0
+      # Installs the toolchain, components and wasm32-wasip2 target from rust-toolchain.toml.
+      - run: rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked --target wasm32-wasip2 --release
+      # Runs every packages/*/fixtures/*.json natively.
       - run: cargo test --locked
-  js:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r typecheck
+      # Pin the CLI: npm's `latest` tag is still 0.2.0, which has no `aomi build`.
+      - run: npm install -g @aomi-labs/cli@2.0.1
+      - run: aomi build doctor
+      # Builds the component, packs and checks it as publish would, and runs the
+      # same fixtures on it in the real sandbox.
+      - run: aomi build test

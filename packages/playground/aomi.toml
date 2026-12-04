@@ -1,0 +1,33 @@
+[package]
+# `[a-z0-9-]`. The model sees each tool as `playground_<tool>`, for example
+# `playground_greet`. Rename it here, in Cargo.toml and in the root aomi.toml.
+name = "playground"
+description = "A starter package: a greeting, a build check and the Space Café menu. No key needed."
+world = 1
+skills = [
+  { id = "playground", path = "skills/playground.md", description = "Greet people and report which build is running" },
+  { id = "cafe", path = "skills/cafe.md", description = "Browse the Space Café menu and price an order" },
+]
+
+# Exact HTTPS hosts the package may call through `aomi_sdk::http`. Empty means
+# no HTTP at all, which is the case here. Add a host before you call it, e.g.
+# hosts = ["api.example.com"].
+[network]
+hosts = []
+
+# A key the host injects into requests to one of the hosts above. The value
+# never enters the package. Set a builder-owned value with
+# `aomi build secret set playground EXAMPLE_API_KEY`.
+# [[secrets]]
+# name = "EXAMPLE_API_KEY"
+# owner = "builder"
+# description = "API key from example.com"
+# hosts = ["api.example.com"]
+# header = "x-api-key"
+
+# Does the tool place orders or change state off-chain? Every tool here only reads.
+[tools]
+greet = { writes = false }
+about = { writes = false }
+menu_search = { writes = false }
+order_total = { writes = false }

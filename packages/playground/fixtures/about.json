@@ -1,0 +1,5 @@
+{
+  "tool": "about",
+  "args": {},
+  "expect": { "data": { "package": "playground", "build": "v1", "world": 1, "thread_id": "thread-1" } }
+}

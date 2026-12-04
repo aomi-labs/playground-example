@@ -1,0 +1,5 @@
+{
+  "tool": "order_total",
+  "args": { "items": [{ "id": "C-02", "qty": 21 }] },
+  "expect": { "error": "invalid_qty" }
+}
