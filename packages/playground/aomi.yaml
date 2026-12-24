@@ -3,7 +3,7 @@ package:
   display_name: Playground
   description: "A greeting, a build check and the Space Café menu. No key needed."
   version: 0.1.0
-  engine: ^2.1
+  engine: ^2.0
   skills:
     - id: playground
       path: skills/playground.md
