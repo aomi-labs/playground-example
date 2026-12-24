@@ -1,9 +1,0 @@
-# The project root. `aomi build test` and `aomi build publish` read this file.
-[project]
-# Replace with your own GitHub login, lowercased. Aomi Build creates your
-# publisher from it when you sign in; you don't choose it. Check it with
-# `aomi build whoami`.
-publisher = "your-github-login"
-
-[[packages]]
-path = "packages/playground"

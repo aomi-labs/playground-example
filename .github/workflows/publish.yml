@@ -28,6 +28,6 @@ jobs:
     with:
       build-url: ${{ inputs.build-url }}
       promote: ${{ inputs.promote }}
-      cli-version: 2.0.1
+      cli-version: 3.2.1
     secrets:
       AOMI_BUILDER_KEY: ${{ secrets.AOMI_BUILDER_KEY }}
