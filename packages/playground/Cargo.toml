@@ -10,12 +10,11 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-# aomi-sdk 8 is not on crates.io yet (crates.io stops at 7.0.0). Pin the same
-# git revision as Aomi's runtime and its own packages.
-aomi-sdk = { git = "https://github.com/aomi-labs/aomi-sdk", rev = "6bbd16f855dca1c257696fed220833951246138d" }
+# Use the same SDK revision for native fixtures and the Wasm component.
+aomi-sdk = { git = "https://github.com/aomi-labs/aomi-sdk", rev = "64bf0e21c84e4340b9f9bd48b676dae95552e85a" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
-aomi-sdk = { git = "https://github.com/aomi-labs/aomi-sdk", rev = "6bbd16f855dca1c257696fed220833951246138d", features = ["testing"] }
+aomi-sdk = { git = "https://github.com/aomi-labs/aomi-sdk", rev = "64bf0e21c84e4340b9f9bd48b676dae95552e85a", features = ["testing"] }

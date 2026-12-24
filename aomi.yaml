@@ -1,0 +1,5 @@
+project:
+  # Replace with the publisher shown by aomi build whoami.
+  publisher: your-github-login
+packages:
+  - packages/playground

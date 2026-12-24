@@ -1,0 +1,13 @@
+package:
+  name: playground
+  display_name: Playground
+  description: "A greeting, a build check and the Space Café menu. No key needed."
+  version: 0.1.0
+  engine: ^2.0
+  skills:
+    - id: playground
+      path: skills/playground.md
+      description: Greet people and report which build is running
+    - id: cafe
+      path: skills/cafe.md
+      description: Browse the Space Café menu and price an order
