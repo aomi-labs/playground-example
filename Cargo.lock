@@ -11,7 +11,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 [[package]]
 name = "aomi-sandbox"
 version = "8.2.0"
-source = "git+https://github.com/aomi-labs/aomi-sdk?rev=133a46d874d70475057e635d15aa2bd8711cfb23#133a46d874d70475057e635d15aa2bd8711cfb23"
+source = "git+https://github.com/aomi-labs/aomi-sdk?rev=52aec82c2d32cbf2d633d25aae87670984beb97c#52aec82c2d32cbf2d633d25aae87670984beb97c"
 dependencies = [
  "base64",
  "form_urlencoded",
@@ -29,7 +29,7 @@ dependencies = [
 [[package]]
 name = "aomi-sdk"
 version = "8.2.2"
-source = "git+https://github.com/aomi-labs/aomi-sdk?rev=133a46d874d70475057e635d15aa2bd8711cfb23#133a46d874d70475057e635d15aa2bd8711cfb23"
+source = "git+https://github.com/aomi-labs/aomi-sdk?rev=52aec82c2d32cbf2d633d25aae87670984beb97c#52aec82c2d32cbf2d633d25aae87670984beb97c"
 dependencies = [
  "aomi-sandbox",
  "aomi-sdk-macros",
@@ -47,7 +47,7 @@ dependencies = [
 [[package]]
 name = "aomi-sdk-macros"
 version = "8.1.2"
-source = "git+https://github.com/aomi-labs/aomi-sdk?rev=133a46d874d70475057e635d15aa2bd8711cfb23#133a46d874d70475057e635d15aa2bd8711cfb23"
+source = "git+https://github.com/aomi-labs/aomi-sdk?rev=52aec82c2d32cbf2d633d25aae87670984beb97c#52aec82c2d32cbf2d633d25aae87670984beb97c"
 dependencies = [
  "proc-macro2",
  "quote",
